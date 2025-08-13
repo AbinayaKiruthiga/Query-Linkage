@@ -1,0 +1,104 @@
+CREATE OR REPLACE TABLE `my_project.my_dataset.final_table` AS
+
+WITH
+
+-- CTE1: 5 tables, 4 joins
+cte1 AS (
+    SELECT
+        t1.id AS t1_id,
+        t2.col_a,
+        t3.col_b,
+        t4.col_c,
+        t5.col_d
+    FROM `my_project.my_dataset.table1` t1
+    JOIN `my_project.my_dataset.table2` t2
+        ON t1.id = t2.t1_id           -- join 1
+    JOIN `my_project.my_dataset.table3` t3
+        ON t1.id = t3.t1_id           -- join 2
+    JOIN `my_project.my_dataset.table4` t4
+        ON t1.id = t4.t1_id           -- join 3
+    JOIN `my_project.my_dataset.table5` t5
+        ON t5.t3_id = t3.id           -- join 4 (5th table joins with one of the 3 joined tables, table3)
+),
+
+-- CTE2: different 3 tables joined linearly
+cte2 AS (
+    SELECT
+        a.id AS a_id,
+        b.value AS b_val,
+        c.status AS c_status
+    FROM `my_project.my_dataset.a` a
+    JOIN `my_project.my_dataset.b` b
+        ON a.id = b.a_id
+    JOIN `my_project.my_dataset.c` c
+        ON b.id = c.b_id
+),
+
+-- CTE3: same 3 tables as cte2 with some different columns/filters
+cte3 AS (
+    SELECT
+        a.id AS a_id,
+        b.amount AS b_amount,
+        c.category AS c_category
+    FROM `my_project.my_dataset.a` a
+    JOIN `my_project.my_dataset.b` b
+        ON a.id = b.a_id
+    JOIN `my_project.my_dataset.c` c
+        ON b.id = c.b_id
+),
+
+-- CTE4: same 3 tables with aggregation maybe
+cte4 AS (
+    SELECT
+        a.id AS a_id,
+        SUM(b.score) AS total_score,
+        COUNT(c.event_id) AS event_count
+    FROM `my_project.my_dataset.a` a
+    JOIN `my_project.my_dataset.b` b
+        ON a.id = b.a_id
+    JOIN `my_project.my_dataset.c` c
+        ON b.id = c.b_id
+    GROUP BY a.id
+),
+
+-- CTE5: same 3 tables with a filter
+cte5 AS (
+    SELECT
+        a.id AS a_id,
+        b.status AS b_status,
+        c.priority AS c_priority
+    FROM `my_project.my_dataset.a` a
+    JOIN `my_project.my_dataset.b` b
+        ON a.id = b.a_id
+    JOIN `my_project.my_dataset.c` c
+        ON b.id = c.b_id
+    WHERE c.priority = 'High'
+)
+
+-- Final: right join cte1 with the other 4 ctes
+SELECT
+    cte1.t1_id,
+    cte1.col_a,
+    cte1.col_b,
+    cte1.col_c,
+    cte1.col_d,
+    
+    cte2.b_val,
+    cte2.c_status,
+    
+    cte3.b_amount,
+    cte3.c_category,
+    
+    cte4.total_score,
+    cte4.event_count,
+    
+    cte5.b_status,
+    cte5.c_priority
+FROM cte2
+RIGHT JOIN cte1 ON cte2.a_id = cte1.t1_id
+
+RIGHT JOIN cte3 ON cte3.a_id = cte1.t1_id
+
+RIGHT JOIN cte4 ON cte4.a_id = cte1.t1_id
+
+RIGHT JOIN cte5 ON cte5.a_id = cte1.t1_id;
